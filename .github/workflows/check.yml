@@ -1,0 +1,21 @@
+# Runs on every push. Needs no Apple account.
+name: Check
+on: [push, workflow_dispatch]
+permissions: { contents: read }
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+        working-directory: server
+  watch-app:
+    runs-on: macos-26
+    env: { BUNDLE_ID: com.example.wristtalk, SERVER_HOST: example.com, TEAM_ID: "" }
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: >
+          xcodebuild build -project WristTalk.xcodeproj -target WristTalkWatch
+          -sdk watchsimulator -configuration Debug CODE_SIGNING_ALLOWED=NO

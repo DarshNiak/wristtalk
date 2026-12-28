@@ -1,0 +1,6 @@
+server/data/
+app/*.xcodeproj/
+app/Info.plist
+app/WristTalk.entitlements
+app/build/
+*.p8

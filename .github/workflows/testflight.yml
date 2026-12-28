@@ -1,0 +1,39 @@
+# Run by hand from the Actions tab. Sends a build to TestFlight.
+name: TestFlight
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  upload:
+    runs-on: macos-26
+    env:
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      SERVER_HOST: ${{ vars.SERVER_HOST }}
+      TEAM_ID: ${{ vars.TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - name: Build and upload
+        env: { ASC_KEY: "${{ secrets.ASC_KEY }}" }
+        run: |
+          key="$RUNNER_TEMP/key.p8"
+          printf '%s\n' "$ASC_KEY" > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          cat > export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+          </dict></plist>
+          PLIST
+          xcodebuild archive -project WristTalk.xcodeproj -scheme WristTalk \
+            -destination 'generic/platform=iOS' -archivePath build/app.xcarchive \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${auth[@]}"
+          xcodebuild -exportArchive -archivePath build/app.xcarchive \
+            -exportOptionsPlist export.plist -exportPath build "${auth[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
