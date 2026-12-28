@@ -22,6 +22,8 @@ final class WristTalkUITests: XCTestCase {
         for owner in [system, app] {
             let allow = owner.buttons["Allow"].firstMatch
             if allow.waitForExistence(timeout: wait) {
+                // Long prompts need scrolling before the button can be tapped.
+                for _ in 0..<4 where !allow.isHittable { owner.swipeUp() }
                 allow.tap()
                 return
             }

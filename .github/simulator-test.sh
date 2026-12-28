@@ -30,6 +30,13 @@ kill $camera
 grep -E "error:|Test Case|\*\* TEST" out/xcodebuild.log
 xcrun xcresulttool export attachments --path out/result.xcresult --output-path out/shots
 
+# Small copies in the log, so the pictures can be seen without downloading the artifact.
+jq -r '.[].attachments[] | select(.exportedFileName | test("png$|jpe?g$|heic$")) | [.exportedFileName, .suggestedHumanReadableName] | @tsv' out/shots/manifest.json |
+while IFS=$'\t' read -r file name; do
+  sips -s format jpeg -s formatOptions 70 "out/shots/$file" --out out/small.jpg > /dev/null &&
+    echo "PICTURE $name $(base64 -i out/small.jpg | tr -d '\n')"
+done
+
 echo "Waiting for Ann (should be empty, because the app played it):"
 curl -sS -H "Authorization: Bearer $ANN" "$SERVER/messages"; echo
 echo "Waiting for Bo (should be one, recorded by the app):"
