@@ -13,7 +13,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: brew install xcodegen && xcodegen
       - name: Build and upload
         env: { ASC_KEY: "${{ secrets.ASC_KEY }}" }
