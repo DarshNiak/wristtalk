@@ -4,7 +4,7 @@ on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       BUNDLE_ID: ${{ vars.BUNDLE_ID }}
       SERVER_HOST: ${{ vars.SERVER_HOST }}
