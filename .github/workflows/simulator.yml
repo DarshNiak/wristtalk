@@ -1,0 +1,23 @@
+# Uses the app in a simulated Apple Watch and saves screenshots. Needs no Apple account.
+name: Simulator
+on:
+  workflow_dispatch:
+  push:
+    paths: ["app/**", ".github/simulator-test.sh", ".github/workflows/simulator.yml"]
+permissions: { contents: read }
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env: { BUNDLE_ID: com.example.wristtalk, SERVER_HOST: example.com, TEAM_ID: "" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && cd app && xcodegen
+      - run: .github/simulator-test.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: |
+            out/
+            !out/result.xcresult

@@ -17,11 +17,21 @@ struct ServerError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+/// Settings passed in by the simulator test. Always nil in the released app.
+private func testSetting(_ name: String) -> String? {
+    #if DEBUG
+    return ProcessInfo.processInfo.environment[name]
+    #else
+    return nil
+    #endif
+}
+
 @MainActor
 final class Model: ObservableObject {
     static let shared = Model()
 
-    @Published private(set) var token = UserDefaults.standard.string(forKey: "token") ?? ""
+    @Published private(set) var token = testSetting("TEST_TOKEN")
+        ?? UserDefaults.standard.string(forKey: "token") ?? ""
     @Published private(set) var code = ""
     @Published private(set) var friends: [Friend] = []
     @Published private(set) var nowPlaying: String?
@@ -128,7 +138,8 @@ final class Model: ObservableObject {
     private func call(_ method: String, _ path: String,
                       json: [String: String]? = nil, body: Data? = nil) async throws -> Data {
         let host = Bundle.main.object(forInfoDictionaryKey: "ServerHost") as? String ?? ""
-        guard let url = URL(string: "https://\(host)/\(path)") else { throw URLError(.badURL) }
+        let server = testSetting("TEST_SERVER") ?? "https://\(host)"
+        guard let url = URL(string: "\(server)/\(path)") else { throw URLError(.badURL) }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

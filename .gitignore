@@ -4,3 +4,4 @@ app/Info.plist
 app/WristTalk.entitlements
 app/build/
 *.p8
+out/
